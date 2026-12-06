@@ -224,7 +224,10 @@ const TerminalColsSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).ch
 const TerminalRowsSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).check(
   Schema.isLessThanOrEqualTo(500),
 );
-const TerminalIdSchema = TrimmedNonEmptyStringSchema.check(Schema.isMaxLength(128));
+// The server keys sessions and history files as `${threadId}\u0000${terminalId}`, so an id
+// carrying NUL would alias another terminal's key.
+const TerminalKeyPartSchema = TrimmedNonEmptyStringSchema.check(Schema.isPattern(/^[^\u0000]*$/));
+const TerminalIdSchema = TerminalKeyPartSchema.check(Schema.isMaxLength(128));
 const TerminalEnvKeySchema = Schema.String.check(
   Schema.isPattern(/^[A-Za-z_][A-Za-z0-9_]*$/),
 ).check(Schema.isMaxLength(128));
@@ -234,7 +237,7 @@ const TerminalEnvSchema = Schema.Record(TerminalEnvKeySchema, TerminalEnvValueSc
 );
 
 export const TerminalThreadInput = Schema.Struct({
-  threadId: TrimmedNonEmptyStringSchema,
+  threadId: TerminalKeyPartSchema,
 });
 export type TerminalThreadInput = typeof TerminalThreadInput.Type;
 

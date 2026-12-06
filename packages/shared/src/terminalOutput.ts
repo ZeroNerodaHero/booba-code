@@ -982,7 +982,11 @@ export function terminalOutputResumeText(state: TerminalOutputScreenState): stri
     suffix += goTo(screen.row, screen.col);
   }
   if (screen.pen !== pen) suffix += sgr(screen.pen);
-  return replay + suffix + state.pending;
+  const text = replay + suffix;
+  // A fold holds a trailing high surrogate for the next chunk; a no-op SGR keeps a written one on screen.
+  const last = text.charCodeAt(text.length - 1);
+  if (state.pending === "" && last >= 0xd800 && last <= 0xdbff) return text + sgr(screen.pen);
+  return text + state.pending;
 }
 
 export function normalizeTerminalOutput(

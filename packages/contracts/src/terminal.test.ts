@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
+import * as Exit from "effect/Exit";
+import * as Schema from "effect/Schema";
 
 import {
   chunkTerminalWrite,
@@ -6,6 +8,7 @@ import {
   retainedTerminalHistory,
   skipTerminalSnapshotContinuation,
   TERMINAL_WRITE_MAX_LENGTH,
+  TerminalOpenInput,
   terminalSequenceStateAfter,
 } from "./terminal.ts";
 
@@ -44,6 +47,19 @@ describe("retainedTerminalHistory", () => {
     expect(retainedTerminalHistory("\u001b[3\r\n1\u001b[mREADY", 11)).toBe("\r\n\u001b[mREADY");
     expect(retainedTerminalHistory("\u001b[3\r\n1\u001b", 4)).toBe("\r\n\u001b");
     expect(retainedTerminalHistory("\u001b]0;title\u001b\\READY", 10)).toBe("READY");
+  });
+});
+
+describe("TerminalOpenInput", () => {
+  it("rejects ids that contain the server's NUL session-key delimiter", () => {
+    const decode = Schema.decodeUnknownExit(TerminalOpenInput);
+    expect(Exit.isSuccess(decode({ threadId: "A", terminalId: "x", cwd: "/tmp" }))).toBe(true);
+    expect(Exit.isFailure(decode({ threadId: "A", terminalId: "x\u0000y", cwd: "/tmp" }))).toBe(
+      true,
+    );
+    expect(Exit.isFailure(decode({ threadId: "A\u0000x", terminalId: "y", cwd: "/tmp" }))).toBe(
+      true,
+    );
   });
 });
 

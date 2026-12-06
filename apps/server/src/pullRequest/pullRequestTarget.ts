@@ -87,10 +87,14 @@ function projectHostAndProvider(project: OrchestrationProjectShell | undefined):
 }
 
 // A known forge's change request URLs all parse, so anything else on its host is not one.
-function hasKnownForge(host: string, project: OrchestrationProjectShell | undefined): boolean {
+function hasKnownForge(url: URL, project: OrchestrationProjectShell | undefined): boolean {
+  const host = url.host.toLowerCase();
   if (sourceControlDefinitions.recognizeRemote(`https://${host}`)?.kind !== "unknown") return true;
   const projectHost = projectHostAndProvider(project);
-  return projectHost.kind !== "unknown" && projectHost.host?.toLowerCase() === host;
+  if (projectHost.kind === "unknown" || projectHost.host === null) return false;
+  // The project's host comes from its repository key, which drops the port; Forgejo's keeps it.
+  const own = projectHost.host.toLowerCase();
+  return own === host || own === url.hostname.toLowerCase();
 }
 
 export const resolveTarget = Effect.fn("PullRequestsToolkit.resolveTarget")(function* (
@@ -104,7 +108,7 @@ export const resolveTarget = Effect.fn("PullRequestsToolkit.resolveTarget")(func
       if (
         url === null ||
         (url.protocol !== "https:" && url.protocol !== "http:") ||
-        hasKnownForge(url.host.toLowerCase(), project) ||
+        hasKnownForge(url, project) ||
         input.repository === undefined ||
         input.number === undefined
       ) {

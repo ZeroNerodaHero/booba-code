@@ -392,26 +392,27 @@ describe("pull request toolkit handlers", () => {
     }),
   );
 
-  it.effect("rejects a non-PR URL on the project's own self-hosted forge", () =>
+  it.effect.each([
+    {
+      remoteUrl: "git@code.acme.com:team/project.git",
+      url: "https://code.acme.com/team/project/-/issues/5",
+    },
+    {
+      remoteUrl: "https://code.acme.com:8443/team/project.git",
+      url: "https://code.acme.com:8443/team/project/-/issues/5",
+    },
+  ])("rejects a non-PR URL $url on the project's own self-hosted forge", ({ remoteUrl, url }) =>
     Effect.gen(function* () {
       const harness = yield* makeHarness({
         project: makeProject({
           canonicalKey: "code.acme.com/team/project",
-          locator: {
-            source: "git-remote",
-            remoteName: "origin",
-            remoteUrl: "git@code.acme.com:team/project.git",
-          },
+          locator: { source: "git-remote", remoteName: "origin", remoteUrl },
           provider: SourceControlProviderKind.make("gitlab"),
           displayName: "team/project",
         }),
       });
       const error = yield* harness
-        .call("link_pull_request", {
-          url: "https://code.acme.com/team/project/-/issues/5",
-          repository: "team/project",
-          number: 5,
-        })
+        .call("link_pull_request", { url, repository: "team/project", number: 5 })
         .pipe(Effect.flip);
       expect(error).toMatchObject({ _tag: "PullRequestUrlInvalidError" });
     }),

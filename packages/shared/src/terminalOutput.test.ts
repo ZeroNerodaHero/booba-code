@@ -164,6 +164,16 @@ describe("terminalOutputResumeText", () => {
     expect(viewer.text).toBe(feed(chunks).text);
     expect(terminalOutputPlainText(viewer.text)).toBe("a: 50%\nb: 50%\n");
   });
+
+  it("rebuilds a cursor line that ends in a lone high surrogate without holding it as pending", () => {
+    const source = appendTerminalOutputScreen(
+      EMPTY_TERMINAL_OUTPUT_SCREEN,
+      "progress \uD83D\u001b[0m",
+    );
+    const viewer = appendTerminalOutput(EMPTY_TERMINAL_OUTPUT, terminalOutputResumeText(source));
+    expect(viewer.text).toBe(formatTerminalOutput(source).text);
+    expect(viewer.pending).toBe("");
+  });
 });
 
 describe("terminalOutputResumeText with a saved cursor or trimmed output", () => {
